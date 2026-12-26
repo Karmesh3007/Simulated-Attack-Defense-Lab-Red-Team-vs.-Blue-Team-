@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini-SOC Lab — Red Team vs. Blue Team (Cisco Packet Tracer)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263244;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #34d399;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 20% 0%, #13223b 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header {
+      padding: 2.25rem 0 1.75rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.25rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+    h1 { font-size: clamp(1.75rem, 3.2vw, 2.5rem); line-height: 1.15; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); max-width: 650px; margin-top: 0.6rem; font-size: 1rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .btn-primary { background: var(--accent); color: #06121f; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    section { margin-top: 2.25rem; }
+    h2 { font-size: 1.25rem; margin-bottom: 0.9rem; display: flex; align-items: center; gap: 0.5rem; }
+    h2::before { content: ""; width: 4px; height: 1.1rem; background: var(--accent); border-radius: 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem; }
+    .stat-sub { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+    .ok { color: var(--green); }
+    .warn { color: var(--amber); }
+    .danger { color: var(--red); }
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 0.75rem 0.95rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: rgba(30, 41, 59, 0.6); }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.83rem;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+      color: #bae6fd;
+    }
+    pre {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      overflow-x: auto;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .pill-green { background: rgba(52, 211, 153, 0.14); color: var(--green); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .pill-blue { background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+    .pill-amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+    .files-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem; }
+    .file-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.15s ease;
+    }
+    .file-card:hover { border-color: var(--accent); }
+    .file-name { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); font-weight: 600; }
+    .file-desc { font-size: 0.82rem; color: var(--muted); margin-top: 0.25rem; }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">Cisco Packet Tracer 9.0.1 · Mini-SOC</span>
+        <h1>Simulated Attack &amp; Defense Lab<br/>Red Team vs. Blue Team</h1>
+        <p class="subtitle">
+          A segmented corporate network hardened against Rogue DHCP, ARP spoofing, unauthorized device plug-ins,
+          lateral movement, and weak local credentials — instrumented for centralized AAA, Syslog, and SNMP telemetry.
+        </p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="./mini_soc_lab.pkt" download>Download mini_soc_lab.pkt</a>
+        <a class="btn btn-secondary" href="https://github.com/Karmesh3007/Simulated-Attack-Defense-Lab-Red-Team-vs.-Blue-Team-">View on GitHub</a>
+      </div>
+    </header>
+
+    <section>
+      <div class="grid">
+        <div class="card">
+          <div class="stat-label">Topology</div>
+          <div class="stat-val">11 Devices · 4 VLANs</div>
+          <div class="stat-sub">2911 Router-on-a-Stick, 2× 2960-24TT, 4× Server-PT, 4× PC-PT</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Security Controls</div>
+          <div class="stat-val ok">6 Layers Active</div>
+          <div class="stat-sub">DHCP Snooping, DAI, Port Security, ACLs, TACACS+, SSHv2</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Telemetry Pipeline</div>
+          <div class="stat-val">Syslog + SNMPv2c</div>
+          <div class="stat-sub">UDP 514 collector (<code>10.10.30.10</code>) &amp; RO MIB polling</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Security Audit</div>
+          <div class="stat-val ok">0 High Findings</div>
+          <div class="stat-sub">Verified live in Cisco Packet Tracer 9.0.1</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Logical Architecture</h2>
+      <pre>R1-Edge (2911, Router-on-a-Stick)  ── G0/0 ↔ G0/1 (Trunk 10,20,30,99) ──  SW-Core (2960-24TT, 10.10.99.2)
+                                                                              ├── Fa0/10  SRV-DHCP-DNS       (VLAN 20 · 10.10.20.10) [Trusted DHCP]
+                                                                              ├── Fa0/11  SRV-Web-Intranet   (VLAN 20 · 10.10.20.20)
+                                                                              ├── Fa0/20  SRV-SOC-AAA-Syslog (VLAN 30 · 10.10.30.10) [TACACS+ / Syslog]
+                                                                              ├── Fa0/21  PC-SOC-Admin       (VLAN 30 · 10.10.30.50) [SSH / MIB Browser]
+                                                                              └── G0/2 ↔ G0/1 (Trunk 10,99) ── SW-Access (2960-24TT, 10.10.99.3)
+                                                                                                                ├── Fa0/2  PC-Employee1   (VLAN 10 · DHCP 10.10.10.21)
+                                                                                                                ├── Fa0/3  PC-Employee2   (VLAN 10 · DHCP 10.10.10.20)
+                                                                                                                ├── Fa0/4  PC-RedTeam     (VLAN 10 · 10.10.10.66)
+                                                                                                                └── Fa0/5  SRV-RogueDHCP  (VLAN 10 · Fake GW 10.10.10.66)</pre>
+    </section>
+
+    <section>
+      <h2>VLAN &amp; IP Addressing Plan</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>VLAN</th><th>Name</th><th>Subnet</th><th>Gateway</th><th>Role</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>10</code></td><td>Corp-Users</td><td><code>10.10.10.0/24</code></td><td><code>10.10.10.1</code></td><td>Endpoints (DHCP), Red Team &amp; Rogue DHCP test ports</td></tr>
+            <tr><td><code>20</code></td><td>Corp-Servers</td><td><code>10.10.20.0/24</code></td><td><code>10.10.20.1</code></td><td>Legitimate DHCP/DNS server &amp; internal web portal</td></tr>
+            <tr><td><code>30</code></td><td>SOC-Monitoring</td><td><code>10.10.30.0/24</code></td><td><code>10.10.30.1</code></td><td>TACACS+ AAA server, Syslog collector &amp; Admin PC</td></tr>
+            <tr><td><code>99</code></td><td>Management</td><td><code>10.10.99.0/24</code></td><td><code>10.10.99.1</code></td><td>Router &amp; switch management SVIs (SSHv2 only)</td></tr>
+            <tr><td><code>999</code></td><td>Blackhole</td><td><em>No L3</em></td><td>—</td><td>All unused switch ports shut down &amp; isolated</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Red Team vs. Blue Team Verification</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Scenario</th><th>Hardened Control</th><th>Live Result (PT 9.0.1)</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Rogue DHCP Server</strong><br/><code>SRV-RogueDHCP</code> on <code>Fa0/5</code></td>
+              <td>DHCP Snooping on <code>SW-Access</code> &amp; <code>SW-Core</code> (trust uplink &amp; legit server only, Option 82 off, 15 pps)</td>
+              <td>Both employee PCs still leased legit <code>10.10.10.20–21</code> with GW <code>10.10.10.1</code> / DNS <code>10.10.20.10</code></td>
+              <td><span class="pill pill-green">Blocked</span></td>
+            </tr>
+            <tr>
+              <td><strong>ARP Spoofing / MITM</strong></td>
+              <td>Dynamic ARP Inspection (DAI) active on VLAN 10 with <code>src-mac</code>, <code>dst-mac</code>, <code>ip</code> checks + 15 pps limit</td>
+              <td><code>Gig0/1</code> trusted; <code>Fa0/2–5</code> untrusted. <em>(CLI/state verified; full forged ARP requires GNS3/CML)</em></td>
+              <td><span class="pill pill-amber">Active</span></td>
+            </tr>
+            <tr>
+              <td><strong>Rogue Device Plug-in</strong></td>
+              <td>Port Security (<code>max 1</code>, <code>sticky</code>, <code>violation restrict</code>), BPDU Guard, Blackhole VLAN <code>999</code></td>
+              <td>Unknown MACs are dropped while raising a counter &amp; Syslog alert</td>
+              <td><span class="pill pill-green">Enforced</span></td>
+            </tr>
+            <tr>
+              <td><strong>Lateral Movement to SOC</strong><br/><code>10.10.10.66 → 10.10.30.10</code></td>
+              <td>Extended ACL <code>ACL-USERS-IN</code> + VTY <code>ADMIN-SSH</code> (allows <code>10.10.30.50</code> only)</td>
+              <td>Employee → Web: &lt;1 ms · Admin → Mgmt: 4/4 · Red Team → SOC: <strong>100% blocked</strong> (<code>4 match(es)</code>)</td>
+              <td><span class="pill pill-green">Blocked</span></td>
+            </tr>
+            <tr>
+              <td><strong>Weak Auth &amp; Cleartext Telnet</strong></td>
+              <td><code>aaa new-model</code> + TACACS+ (<code>10.10.30.10</code>) on <code>R1-Edge</code>; SSHv2 only; type-5 secrets</td>
+              <td>Centralized auth active; Telnet disabled; local fallback configured</td>
+              <td><span class="pill pill-blue">Hardened</span></td>
+            </tr>
+            <tr>
+              <td><strong>Monitoring Blind Spots</strong></td>
+              <td>Syslog (<code>logging 10.10.30.10</code>, <code>trap debugging</code>) &amp; SNMPv2c RO (<code>SOC-Monitor-RO</code>)</td>
+              <td>Live Syslog entries captured from <code>10.10.30.1</code>; MIB Browser polling ready</td>
+              <td><span class="pill pill-green">Verified</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Lab Files &amp; Next Steps (AI/ML SOC Pivot)</h2>
+      <div class="files-list">
+        <a class="file-card" href="./mini_soc_lab.pkt" download>
+          <div class="file-name">mini_soc_lab.pkt</div>
+          <div class="file-desc">Ready-to-open Cisco Packet Tracer 9.0.1 topology (121 KB)</div>
+        </a>
+        <a class="file-card" href="https://github.com/Karmesh3007/Simulated-Attack-Defense-Lab-Red-Team-vs.-Blue-Team-">
+          <div class="file-name">Repository Source</div>
+          <div class="file-desc">Add <code>configs/</code>, <code>README.md</code>, and <code>docs/</code> here for full documentation</div>
+        </a>
+      </div>
+      <p class="subtitle" style="margin-top: 1rem;">
+        <strong>Packet Tracer 9.0.1 notes:</strong> <code>2911</code> rejects trailing <code>log</code> on ACL deny rules;
+        <code>2960-24TT</code> does not support <code>aaa new-model</code> or <code>arp access-list</code>;
+        <code>Server-PT</code> supports Syslog receiving and MIB Browser polling (not SNMP traps).
+        Exported Syslog entries can feed a Python <code>IsolationForest</code> or sequence-classification pipeline for automated anomaly detection.
+      </p>
+    </section>
+
+    <footer>
+      <span>Built with Cisco Packet Tracer 9.0.1 · Simulated Attack &amp; Defense Lab</span>
+      <a href="https://github.com/Karmesh3007/Simulated-Attack-Defense-Lab-Red-Team-vs.-Blue-Team-">GitHub Repo</a>
+    </footer>
+  </div>
+</body>
+</html>
